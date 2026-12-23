@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>אסף · מפת תזונה · מרתון תל אביב 2027</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<style>
+:root{--ink:#16202b;--mut:#5d6b7a;--line:#dde3ea;--bg:#f4f6f8;--iso:#0369a1;--gel:#c2185b}
+*{box-sizing:border-box}
+body{margin:0;font:15px/1.5 "Segoe UI",Arial,sans-serif;color:var(--ink);background:var(--bg)}
+header{padding:14px 18px;background:#fff;border-bottom:1px solid var(--line)}
+h1{font-size:20px;margin:0}
+header p{margin:2px 0 0;color:var(--mut)}
+main{display:block}
+#side{max-width:900px;margin:0 auto;padding:16px 16px 30px}
+#map{height:78vh;min-height:420px;z-index:0}
+h2{font-size:16px;margin:18px 0 8px}
+h2:first-child{margin-top:0}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;color:var(--mut)}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:50%;margin-inline-end:5px;vertical-align:-1px}
+.row{display:grid;grid-template-columns:44px 50px 1fr auto;gap:10px;align-items:center;width:100%;text-align:right;font:inherit;color:inherit;background:#fff;border:1px solid var(--line);border-inline-start:5px solid var(--c);border-radius:8px;padding:7px 10px;margin-bottom:6px;cursor:pointer}
+.row:hover,.row:focus-visible{border-color:var(--c);outline:none}
+.row b{font-size:18px}
+.tag{background:var(--c);color:#fff;border-radius:6px;font-weight:700;font-size:14px;text-align:center;padding:3px 0}
+.row em{display:block;font-style:normal;font-size:13px;color:var(--c);font-weight:600}
+.dbl{background:#fde047;color:#16202b;border-radius:5px;padding:0 6px;font-size:12px;font-weight:700;white-space:nowrap}
+.card table{border-collapse:collapse;width:100%}.card td{padding:4px 0;border-bottom:1px solid var(--line);vertical-align:top}.card td:first-child{font-weight:600;padding-inline-end:12px;white-space:nowrap}
+.mk{position:absolute;left:0;top:0;display:flex;flex-direction:column;gap:2px;width:max-content}
+.mk.l{transform:translate(calc(-100% - 11px),-50%);align-items:flex-end}.mk.r{transform:translate(11px,-50%);align-items:flex-start}
+.dot{position:absolute;left:-8px;top:-8px;width:16px;height:16px;border-radius:50%;border:3px solid #fff;box-shadow:0 1px 5px #0009}
+.mk .p{display:flex;border:2px solid #fff;border-radius:8px;overflow:hidden;box-shadow:0 1px 5px #0007;font:700 12px/19px "Segoe UI",Arial;color:#fff}
+.mk .p span{padding:0 6px}.mk .p .s{background:#fff;color:#16202b}
+.mk .dbl{border:1px solid #16202b;line-height:16px}
+.row small{display:block;color:var(--mut)}
+.row .t{text-align:left;direction:ltr;font-variant-numeric:tabular-nums;font-weight:600}
+.row .t small{font-weight:400}
+.card{background:#fff;border:1px solid var(--line);border-top:4px solid var(--c);border-radius:8px;padding:10px 14px;margin-bottom:10px}
+.card h3{margin:0 0 4px;font-size:15px}
+.card ul{margin:4px 0;padding-inline-start:18px}
+.card a{color:#1558b0}
+.note{background:#fff8e1;border:1px solid #f0d58a;border-radius:8px;padding:8px 14px}
+.note ul{margin:4px 0;padding-inline-start:18px}
+.pin{display:flex;align-items:center;justify-content:center;border-radius:50%;color:#fff;font:700 14px "Segoe UI",Arial;border:2px solid #fff;box-shadow:0 1px 5px #0007}
+.km{background:#fff;border:1px solid #16202b;border-radius:9px;font:600 11px/16px "Segoe UI",Arial;text-align:center;color:#16202b}
+.leaflet-popup-content{direction:rtl;text-align:right;font:14px/1.5 "Segoe UI",Arial}
+@media(max-width:820px){#map{height:72vh}.mk .p{font-size:10.5px;line-height:17px}.mk .p span{padding:0 4px}.mk .dbl{font-size:10.5px}}
+@media print{#map{height:130mm}.row,.card{break-inside:avoid}}
+</style>
+</head>
+<body>
+<header>
+<h1>אסף · מפת תזונה · מרתון תל אביב</h1>
+<p>יום שישי 26.2.2027 · זינוק 7:20 · קצב 4:05 · סיום בערך 10:12 · 85 ג׳ פחמימה לשעה</p>
+</header>
+<main>
+<div id="map" aria-label="מפת המסלול"></div>
+<div id="side">
+<h2>סדר המרוץ</h2>
+<div class="legend">
+<span><i style="background:var(--iso)"></i>ISO = איזוטוני מחבר</span>
+<span><i style="background:var(--gel)"></i>GEL = ג׳ל שעליו + מים</span>
+<span><span class="dbl">נקודה כפולה</span> אותו מקום, שני מעברים</span>
+</div>
+<div id="rows" style="margin-top:10px"></div>
+<h2>כמה לקחת</h2>
+<div class="card" style="--c:var(--iso)"><h3>ISO</h3><table>
+<tr><td>בכל נקודה</td><td>⁦4–6⁩ שלוקים, ⁦150–200⁩ מ״ל (כ-14 ג׳ פחמימה)</td></tr>
+<tr><td>איך</td><td>שלוק, ⁦2–3⁩ נשימות, שלוק. אפשר לפרוס על ⁦300–400⁩ מ׳</td></tr>
+<tr><td>יחס</td><td>8%: כל 8 ג׳ פחמימה ב-100 מ״ל</td></tr>
+<tr><td>בקבוקים</td><td>3 בסך הכול, אחד לכל חבר, בשימוש חוזר</td></tr>
+<tr><td>לשני מעברים</td><td>400 מ״ל עם 32 ג׳ פחמימה. שותה חצי בכל מעבר</td></tr>
+<tr><td>למעבר אחד</td><td>200 מ״ל עם 16 ג׳ פחמימה</td></tr>
+</table><p style="margin:8px 0 0">שוקלים לפי הפחמימה שבתווית, לא לפי משקל האבקה.</p></div>
+<div class="card" style="--c:var(--gel)"><h3>GEL</h3><table>
+<tr><td>בכל נקודה</td><td>ג׳ל שלם (40 ג׳), ב-⁦2–3⁩ לחיצות</td></tr>
+<tr><td>מים</td><td>⁦3–4⁩ שלוקים, ⁦100–150⁩ מ״ל</td></tr>
+<tr><td>חשוב</td><td>רק עם מים, לא עם ISO</td></tr>
+<tr><td>לפני הזינוק</td><td>ג׳ל אחד + מים, כ-10 דק׳ לפני</td></tr>
+</table></div>
+<h2>איפה כל חבר עומד</h2>
+<div id="friends"></div>
+<div class="note"><b>לבדוק שבוע לפני</b>
+<ul>
+<li>המסלול מבוסס על קובץ ה-GPX שבאתר המרוץ, ושמו "2026". ייתכנו שינויים.</li>
+<li>תחנות המים: באתר כתוב כל ⁦2.5–3⁩ ק״מ, בלי מיקום מדויק. לכן הג׳לים בק״מ 14, 21.7 ו-28 הם "בתחנה הקרובה".</li>
+<li>לשאול את המארגנים אם מותר לקבל בקבוק מחבר מחוץ לתחנה.</li>
+</ul></div>
+</div>
+</main>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+const T="3210445,3481049 -109,-254 -89,-288 -341,-1581 -33,-586 271,-151 37,3 16,-12 8,15 75,648 21,33 311,-49 398,72 23,-21 -2,-73 -61,-106 -25,-22 -4,-31 -49,-81 -3,-13 12,-18 235,-61 320,6 22,-9 10,11 10,-8 66,13 3,-14 21,3 46,-68 87,-216 6,-41 64,1 73,50 56,20 94,13 100,54 -1,10 71,47 12,153 190,89 10,30 -34,140 -5,108 16,-7 871,341 618,361 -618,-361 -871,-341 -11,-101 34,-147 -21,-40 -67,-29 32,-63 -6,-74 -119,-62 -71,-53 -34,-2 -96,-53 -119,-20 -104,-63 -89,-5 -69,-50 -67,-3 -330,-134 -214,-125 -141,-55 -70,-63 -112,-19 -45,-31 -71,-27 -71,-10 -52,12 -57,32 -55,50 -90,30 -134,-209 -28,-20 -4,-19 -438,-141 -16,8 -14,79 -192,-61 -446,-163 -188,-112 -147,-116 -64,-28 -107,-12 -71,-24 -133,-60 -80,-80 -234,-82 -151,-35 -83,-43 -187,-61 -168,-74 -484,-177 -82,-21 -131,3 -713,-288 -31,-31 -44,-75 -83,-58 -58,-73 -175,-133 -5,-31 10,-75 -20,-65 -20,-11 21,-41 8,-63 -12,-93 -26,-90 -24,-42 -121,-115 -149,-5 -14,8 -55,-12 -54,-48 -328,-188 25,-62 15,-12 -34,-113 -14,-24 -37,-27 -47,-6 -43,14 -86,-42 -29,2 -33,25 -61,95 -48,17 -64,-18 -90,-69 90,69 72,30 194,33 104,38 414,238 67,59 28,10 28,-17 149,5 121,115 23,39 27,93 11,122 -28,75 20,11 20,74 -5,56 -30,30 1,21 45,9 169,123 58,76 88,80 13,75 742,293 118,80 564,222 73,26 97,9 514,184 44,11 55,-9 76,11 108,58 163,63 149,25 227,167 138,77 701,249 43,112 -160,20 -146,49 -1118,-269 -188,-21 -143,7 -136,24 -42,-27 -20,12 -18,35 -149,44 -45,25 -63,58 -21,39 -74,-53 -157,309 -16,-2 -23,63 -537,-165 -10,19 534,176 49,-84 164,54 9,-10 61,-307 54,-65 50,-34 180,-63 27,25 33,-6 85,45 438,126 -187,322 -9,193 172,7 1222,234 299,-12 17,26 3,65 -25,69 26,413 42,226 16,17 24,123 -105,18 -41,-6 1,78 28,81 40,31 93,-49 13,17 124,552 32,16 105,488 58,185 -14,69 6,25 -165,49 -18,110 -39,114 13,59 -16,84 44,103 56,59 -109,104 -14,30 -10,74 5,101 8,49 44,118 64,6 12,43 87,36 60,-74 34,-61 35,-142 -2,-114 -16,-66 12,-17 -49,-61 -48,-87";
+let la=0,lo=0;const P=T.split(' ').map(p=>{const[a,b]=p.split(',').map(Number);la+=a;lo+=b;return[la/1e5,lo/1e5]});
+const C={ISO:'#0369a1',GEL:'#c2185b'};
+const ISO='⁦4–6⁩ שלוקים (⁦150–200⁩ מ״ל)',GEL='ג׳ל שלם + ⁦3–4⁩ שלוקי מים';
+const START=7*3600+20*60,PACE=245;
+const f=(s,h)=>{s=Math.round(s);const H=Math.floor(s/3600),M=Math.floor(s%3600/60),S=s%60,z=x=>String(x).padStart(2,'0');return h?H+':'+z(M):H+':'+z(M)+':'+z(S)};
+const E=[
+{km:7.2,k:'ISO',fr:'א׳',d:1,w:'אבן גבירול / יצחק ארצי',n:'מעבר 1',p:[32.12383,34.78862]},
+{km:10.7,k:'ISO',fr:'א׳',d:1,w:'אבן גבירול / יצחק ארצי',n:'מעבר 2',p:[32.12383,34.78862]},
+{km:14,k:'GEL',w:'אזור רידינג',n:'תחנת המים הקרובה',p:[32.10101,34.77528]},
+{km:18.5,k:'ISO',fr:'ב׳',d:1,w:'קויפמן / שנקר',n:'מעבר 1',p:[32.0629,34.76152]},
+{km:21.7,k:'GEL',s:'r',w:'יפו',n:'תחנת המים הקרובה',p:null},
+{km:24.9,k:'ISO',fr:'ב׳',d:1,w:'קויפמן / שנקר',n:'מעבר 2',p:[32.0629,34.76152]},
+{km:28,k:'GEL',w:'הירקון / ז׳בוטינסקי',n:'תחנת המים הקרובה',p:[32.08973,34.77231]},
+{km:31.5,k:'ISO',s:'r',fr:'ג׳',d:1,w:'דיזנגוף / המלך ג׳ורג׳',n:'מעבר 1',p:[32.07479,34.77594]},
+{km:33.9,k:'GEL',fr:'ג׳',d:1,w:'דיזנגוף / המלך ג׳ורג׳',n:'מעבר 2',x:'מים מהחבר, ג׳ל שלם בק״מ 34.5',p:[32.07479,34.77594]},
+{km:38,k:'ISO',s:'r',fr:'א׳',w:'רוקח / לוי אשכול',n:'עמדה שנייה של חבר א׳',p:[32.09888,34.79062]}];
+const seg=(a,b)=>Math.hypot((a[1]-b[1])*94340,(a[0]-b[0])*111195);
+const d=[0];for(let i=1;i<P.length;i++)d.push(d[i-1]+seg(P[i-1],P[i]));
+const pt=k=>{const m=k/42.195*d.at(-1);let i=Math.max(1,d.findIndex(v=>v>=m));const r=(m-d[i-1])/(d[i]-d[i-1]||1);return[P[i-1][0]+r*(P[i][0]-P[i-1][0]),P[i-1][1]+r*(P[i][1]-P[i-1][1])]};
+E.forEach(e=>{e.p=e.p||pt(e.km);e.el=e.km*PACE;e.dose=e.x||(e.k=='ISO'?ISO:GEL);e.who=e.fr?'חבר '+e.fr:'לבד'});
+const side=document.getElementById('rows');
+E.forEach(e=>{const b=document.createElement('button');b.className='row';b.style.setProperty('--c',C[e.k]);b.innerHTML=`<b>${e.km}</b><span class="tag">${e.k}</span><span>${e.w}${e.d?' <span class="dbl">נקודה כפולה</span>':''}<small>${e.who} · ${e.n}</small><em>${e.dose}</em></span><span class="t">${f(START+e.el,1)}<small>${f(e.el)}</small></span>`;b.onclick=()=>show(e);side.append(b)});
+const nav=p=>`https://www.google.com/maps/search/?api=1&query=${p[0]},${p[1]}`;
+const at=km=>f(START+km*PACE,1);
+document.getElementById('friends').innerHTML=[
+['בקבוק אחד עם 400 מ״ל ISO. למילוי לפני ק״מ 38: שקית עם 16 ג׳ פחמימה ו-200 מ״ל מים','חבר א׳ · צפון, ואז רוקח',[`נקודה כפולה: <a target="_blank" rel="noopener" href="${nav(E[0].p)}">אבן גבירול / יצחק ארצי</a>, להגיע עד 7:35`,`בשעה ${at(7.2)} (ק״מ 7.2): ISO`,`בשעה ${at(10.7)} (ק״מ 10.7): ISO`,`עמדה שנייה: <a target="_blank" rel="noopener" href="${nav(E[9].p)}">רוקח / לוי אשכול</a>, כ-3 ק״מ דרומה. יש כמעט שעתיים לעבור`,`בשעה ${at(38)} (ק״מ 38): ISO. המסלול שם עובר דרומית לכביש רוקח`]],
+['בקבוק אחד עם 400 מ״ל ISO','חבר ב׳ · הטיילת הדרומית',[`נקודה כפולה: <a target="_blank" rel="noopener" href="${nav(E[3].p)}">קויפמן / שנקר</a>, להגיע עד 8:20`,`בשעה ${at(18.5)} (ק״מ 18.5, לכיוון יפו): ISO`,`בשעה ${at(24.9)} (ק״מ 24.9, חזרה צפונה): ISO`]],
+['בקבוק אחד עם 200 מ״ל ISO, ועוד חצי ליטר מים לשטיפה ולמילוי','חבר ג׳ · דיזנגוף סנטר',[`נקודה כפולה: <a target="_blank" rel="noopener" href="${nav(E[7].p)}">דיזנגוף / המלך ג׳ורג׳</a>, להגיע עד 9:10`,`בשעה ${at(31.5)} (ק״מ 31.5, לכיוון דרום): ISO`,`בשעה ${at(33.9)} (ק״מ 33.9, חזרה צפונה): אותו בקבוק, אחרי שטיפה, עם מים לג׳ל האחרון`]]
+].map(([k,h,l])=>`<div class="card" style="--c:#475569"><h3>${h}</h3><ul><li>להביא: ${k}</li>${l.map(x=>`<li>${x}</li>`).join('')}</ul></div>`).join('')+
+`<div class="card" style="--c:#16202b"><h3>לכל החברים</h3><ul><li>ציוד: בקבוק רך או עם פקק ספורט, וגיבוי אם הבקבוק לא נמצא: כוס, וחברים א׳ ו-ב׳ גם 200 מ״ל ISO בצד</li><li>שימוש חוזר: אסף זורק בצד אחרי 300 עד 400 מ׳, והחבר אוסף ומגיש שוב במעבר הבא</li><li>עמידה: בצד המסלול, יד מושטת, וצועקים "ISO" או "מים"</li><li>הגעה: ברגל או ברכבת, כי הכבישים חסומים</li></ul></div>`;
+let map,pop={};
+function show(e){if(!map)return;map.flyTo(e.p,16,{duration:.6});pop[e.p].openPopup();document.getElementById('map').scrollIntoView({behavior:'smooth'})}
+if(window.L){
+map=L.map('map',{scrollWheelZoom:false,zoomSnap:.25}).fitBounds(P,innerWidth<821?{paddingTopLeft:[35,20],paddingBottomRight:[5,20]}:{padding:[25,25]});
+L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,referrerPolicy:'no-referrer',attribution:'Tiles © Esri'}).addTo(map);
+L.polyline(P,{color:'#fff',weight:8,opacity:.9}).addTo(map);L.polyline(P,{color:'#334155',weight:4}).addTo(map);
+for(let k=5;k<=40;k+=5)L.marker(pt(k),{interactive:false,icon:L.divIcon({className:'km',html:k,iconSize:[24,18]})}).addTo(map);
+L.marker(pt(0),{icon:L.divIcon({className:'',html:'<div class="pin" style="background:#15803d;width:92px;height:24px;border-radius:12px;font-size:12px">זינוק / סיום</div>',iconSize:[92,24],iconAnchor:[20,30]})}).addTo(map);
+const g={};E.forEach(e=>(g[e.p]=g[e.p]||[]).push(e));
+Object.values(g).forEach(a=>{const e=a[0],two=a.length>1;pop[e.p]=L.marker(e.p,{zIndexOffset:1000,title:e.w,icon:L.divIcon({className:'',iconSize:[0,0],html:`<div class="dot" style="background:${C[e.k]}"></div><div class="mk ${e.s||'l'}">${a.map(x=>`<div class="p" dir="rtl"><span style="background:${C[x.k]}">${x.k}</span><span class="s">ק״מ ${x.km} · ${f(START+x.el,1)}</span></div>`).join('')}${two?'<span class="dbl">נקודה כפולה</span>':''}</div>`})}).addTo(map).bindPopup(`<b>${e.w}</b>${two?' · נקודה כפולה':''}<br>`+a.map(x=>`ק״מ ${x.km} · ${f(START+x.el,1)} · <b style="color:${C[x.k]}">${x.k}</b> · ${x.who}<br>${x.dose}`).join('<br>')+`<br><a target="_blank" rel="noopener" href="${nav(e.p)}">ניווט בגוגל מפות</a>`)});
+}else document.getElementById('map').textContent='המפה צריכה חיבור לאינטרנט.';
+</script>
+</body>
+</html>
