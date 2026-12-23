@@ -124,7 +124,7 @@ document.getElementById('friends').innerHTML=[
 let map,pop={};
 function show(e){if(!map)return;map.flyTo(e.p,16,{duration:.6});pop[e.p].openPopup();document.getElementById('map').scrollIntoView({behavior:'smooth'})}
 if(window.L){
-map=L.map('map',{scrollWheelZoom:false,zoomSnap:.25}).fitBounds(P,innerWidth<821?{paddingTopLeft:[35,20],paddingBottomRight:[5,20]}:{padding:[25,25]});
+map=L.map('map',{scrollWheelZoom:false,zoomSnap:.25}).fitBounds(P,innerWidth<821?{paddingTopLeft:[75,20],paddingBottomRight:[45,20]}:{padding:[25,25]});
 L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,referrerPolicy:'no-referrer',attribution:'Tiles © Esri'}).addTo(map);
 L.polyline(P,{color:'#fff',weight:8,opacity:.9}).addTo(map);L.polyline(P,{color:'#334155',weight:4}).addTo(map);
 for(let k=5;k<=40;k+=5)L.marker(pt(k),{interactive:false,icon:L.divIcon({className:'km',html:k,iconSize:[24,18]})}).addTo(map);
